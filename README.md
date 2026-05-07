@@ -32,6 +32,9 @@
 
 <br/>
 
+> [!NOTE]
+> This repository is a fork of Portkey's AI Gateway. The fork adds a Cryptowerk-backed verifiable data guardrail so requests and responses can be sealed and later verified. It also includes optional Cloudflare-backed evidence storage for exported evidence packets and proof sidecars when you want to keep those artifacts outside Portkey observability, or when Portkey is not being used as the primary observability layer.
+
 The [**AI Gateway**](https://portkey.wiki/gh-10) is designed for fast, reliable & secure routing to 1600+ language, vision, audio, and image models. It is a lightweight, open-source, and enterprise-ready solution that allows you to integrate with any language model in under 2 minutes.
 
 - [x] **Blazing fast** (<1ms latency) with a tiny footprint (122kb)
@@ -99,7 +102,7 @@ npx wrangler deploy --env production
 npx wrangler tail --env production
 ```
 
-If you are using the Cryptowerk proof storage flow, you must provision evidence storage in your own deployment. The current built-in storage backend expects Cloudflare KV or R2 bindings, so on Workers you should make sure your binding is present in `wrangler.toml` under `[[kv_namespaces]]` or `[[env.production.kv_namespaces]]`. If you deploy this repository somewhere other than Cloudflare Workers, you will need to add a compatible storage backend for the Cryptowerk evidence routes.
+If you are using the Cryptowerk proof storage flow, you must provision evidence storage in your own deployment. That storage is optional if Portkey observability is enough for your use case, but it is required if you want this fork to persist exported evidence packets, callback payloads, and proof sidecars locally. The current built-in storage backend expects Cloudflare KV or R2 bindings, so on Workers you should make sure your binding is present in `wrangler.toml` under `[[kv_namespaces]]` or `[[env.production.kv_namespaces]]`. If you deploy this repository somewhere other than Cloudflare Workers, you will need to add a compatible storage backend for the Cryptowerk evidence routes.
 
 ### 2. Make your first request
 
@@ -143,11 +146,15 @@ On the Gateway Console (`http://localhost:8787/public/`) you can see all of your
 
 ### Cryptowerk Evidence Checks
 
-This repository is intended to be deployable by third parties with their own Cryptowerk account, callback URL, and evidence storage. Nothing in the Cryptowerk flow needs to point at this repository owner's credentials, but the deployer does need to provide:
+This repository is intended to be deployable by third parties with their own Cryptowerk account, callback URL, and storage choices. Nothing in the Cryptowerk flow needs to point at this repository owner's credentials.
+
+Use Portkey observability if you want Portkey to remain your primary request log and tracing layer. Add the optional evidence storage in this fork when you also want the gateway itself to persist verifiable evidence artifacts and proof sidecars.
+
+Deployers need to provide:
 
 - their own `CRYPTOWERK_*` credentials
 - their own `CRYPTOWERK_CALLBACK_URL`
-- their own evidence storage binding
+- their own evidence storage binding if they want gateway-managed evidence and proof sidecars
 
 The current evidence storage implementation writes to Cloudflare KV first, then Cloudflare R2 if present.
 
