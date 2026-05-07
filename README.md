@@ -84,6 +84,23 @@ Deployment guides:
 
 </sup>
 
+### Cloudflare Worker Commands
+
+If you are self-hosting this gateway on Cloudflare Workers, these are the most useful day-to-day commands:
+
+```bash
+# Local Cloudflare Worker dev server
+npm run dev
+
+# Deploy the production Worker environment
+npx wrangler deploy --env production
+
+# Watch live production Worker logs
+npx wrangler tail --env production
+```
+
+If you are using the Cryptowerk proof storage flow with KV, make sure your production KV binding is present in `wrangler.toml` under `[[env.production.kv_namespaces]]`.
+
 ### 2. Make your first request
 
 <!-- <details open>
@@ -123,6 +140,51 @@ client.chat.completions.create(
 On the Gateway Console (`http://localhost:8787/public/`) you can see all of your local logs in one place.
 
 <img src="https://github.com/user-attachments/assets/362bc916-0fc9-43f1-a39e-4bd71aac4a3a" width="400" />
+
+### Cryptowerk Evidence Checks
+
+If you are using the `cryptowerk.register` plugin and KV proof storage, the gateway stores:
+
+- `cryptowerk/beforeRequestHook/<retrievalId>.json`
+- `cryptowerk/afterRequestHook/<retrievalId>.json`
+- `cryptowerk/evidence/<retrievalId>.json`
+- `evidence/export/<retrievalId>.json`
+- `c2pa/manifest/<retrievalId>.json`
+
+Useful checks:
+
+```bash
+# Read the canonical evidence packet from KV
+npm run cw:evidence -- <RETRIEVAL_ID> --env production
+
+# Read the canonical evidence packet from KV without pretty printing
+npm run cw:evidence -- <RETRIEVAL_ID> --env production --raw
+
+# Fetch the unsigned public evidence export over HTTP
+curl "https://<your-worker-domain>/evidence/export/<RETRIEVAL_ID>.json"
+
+# Fetch the unsigned draft C2PA manifest over HTTP
+curl "https://<your-worker-domain>/c2pa/manifest/<RETRIEVAL_ID>.json"
+
+# Manually test the Cryptowerk callback route
+curl -X POST "https://<your-worker-domain>/v1/cryptowerk/callback" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "documents": [
+      {
+        "retrievalId": "ri-test-callback-001",
+        "seal": {
+          "isComplete": true
+        }
+      }
+    ]
+  }'
+```
+
+Notes:
+
+- Cloudflare KV is not directly readable over HTTP by itself. The public `curl` examples above work because the Worker exposes GET routes that read from KV and return JSON.
+- The canonical evidence packet stores only the latest Cryptowerk callback payload in `callback`, not a callback history array.
 
 
 ### 3. Routing & Guardrails

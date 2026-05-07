@@ -35,6 +35,15 @@ import { messagesHandler } from './handlers/messagesHandler';
 import { imageEditsHandler } from './handlers/imageEditsHandler';
 import { messagesCountTokensHandler } from './handlers/messagesCountTokensHandler';
 import modelResponsesHandler from './handlers/modelResponsesHandler';
+import { cryptowerkCallbackHandler } from './handlers/cryptowerkCallbackHandler';
+import {
+  cryptowerkC2PAManifestHandler,
+  cryptowerkEvidenceContentHandler,
+  cryptowerkEvidenceDownloadHandler,
+  cryptowerkEvidenceExportHandler,
+  cryptowerkEvidenceInspectHandler,
+  cryptowerkEvidenceProofHandler,
+} from './handlers/cryptowerkExportHandler';
 
 // utils
 import { logger } from './apm';
@@ -94,13 +103,28 @@ app.get('/', (c) => c.text('AI Gateway says hey!'));
 // Use prettyJSON middleware for all routes
 app.use('*', prettyJSON());
 
-// Use logger middleware for all routes
-if (getRuntimeKey() === 'node') {
+// Use logger middleware for runtimes that can surface request logs
+if (['node', 'workerd'].includes(getRuntimeKey())) {
   app.use(logHandler());
 }
 
 // Support the /v1/models endpoint
 app.get('/v1/models', modelsHandler);
+
+// Cryptowerk webhook callback endpoint
+app.post('/v1/cryptowerk/callback', cryptowerkCallbackHandler);
+app.get('/evidence/:retrievalId', cryptowerkEvidenceInspectHandler);
+app.get('/evidence/export/:retrievalId.json', cryptowerkEvidenceExportHandler);
+app.get(
+  '/evidence/content/:retrievalId.json',
+  cryptowerkEvidenceContentHandler
+);
+app.get('/evidence/proof/:retrievalId.json', cryptowerkEvidenceProofHandler);
+app.get(
+  '/evidence/download/:retrievalId.json',
+  cryptowerkEvidenceDownloadHandler
+);
+app.get('/c2pa/manifest/:retrievalId.json', cryptowerkC2PAManifestHandler);
 
 // Use hooks middleware for all routes
 app.use('*', hooks);

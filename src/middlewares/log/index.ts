@@ -72,16 +72,20 @@ async function processLog(c: Context, start: number) {
     console.error('Error processing log:', error);
   }
 
-  await broadcastLog(
-    JSON.stringify({
-      time: new Date().toLocaleString(),
-      method: c.req.method,
-      endpoint: c.req.url.split(':8787')[1],
-      status: c.res.status,
-      duration: ms,
-      requestOptions: requestOptionsArray,
-    })
-  );
+  const serializedLog = JSON.stringify({
+    time: new Date().toLocaleString(),
+    method: c.req.method,
+    endpoint: c.req.url.split(':8787')[1] || new URL(c.req.url).pathname,
+    status: c.res.status,
+    duration: ms,
+    requestOptions: requestOptionsArray,
+  });
+
+  if (getRuntimeKey() === 'workerd') {
+    console.log(serializedLog);
+  }
+
+  await broadcastLog(serializedLog);
 }
 
 export const logHandler = () => {

@@ -1,0 +1,114 @@
+{
+  "id": "cryptowerk",
+  "description": "Cryptowerk HORIZON integration for registering request or response content with the Horizon Register API",
+  "credentials": {
+    "type": "object",
+    "properties": {
+      "baseUrl": {
+        "type": "string",
+        "label": "Base URL",
+        "description": "Base URL for the Cryptowerk HORIZON API, for example https://your-horizon-host",
+        "encrypted": false
+      },
+      "xApiKey": {
+        "type": "string",
+        "label": "X-API-Key",
+        "description": "Value for the X-API-Key header used by the Cryptowerk HORIZON register API",
+        "encrypted": true
+      },
+      "apiKey": {
+        "type": "string",
+        "label": "API Key",
+        "description": "Cryptowerk API key. When paired with API Secret, the plugin builds the X-API-Key header automatically.",
+        "encrypted": true
+      },
+      "apiSecret": {
+        "type": "string",
+        "label": "API Secret",
+        "description": "Cryptowerk API secret. When paired with API Key, the plugin builds the X-API-Key header automatically.",
+        "encrypted": true
+      },
+      "authorization": {
+        "type": "string",
+        "label": "Authorization",
+        "description": "Value for the authorization header used by the Cryptowerk HORIZON register API",
+        "encrypted": true
+      }
+    },
+    "required": ["baseUrl"]
+  },
+  "functions": [
+    {
+      "name": "Register Content",
+      "id": "register",
+      "supportedHooks": ["beforeRequestHook", "afterRequestHook"],
+      "type": "guardrail",
+      "description": [
+        {
+          "type": "subHeading",
+          "text": "Registers the current request or response content with the Cryptowerk HORIZON Register API and returns the upstream registration response as plugin data"
+        }
+      ],
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "label": "Register Path",
+            "description": [
+              {
+                "type": "subHeading",
+                "text": "Path appended to the configured base URL for the register request"
+              }
+            ],
+            "default": "/register"
+          },
+          "timeout": {
+            "type": "number",
+            "label": "Timeout",
+            "description": [
+              {
+                "type": "subHeading",
+                "text": "Timeout for the Cryptowerk HORIZON API call in milliseconds"
+              }
+            ],
+            "default": 10000
+          },
+          "includeRequestJson": {
+            "type": "boolean",
+            "label": "Include Request JSON",
+            "description": [
+              {
+                "type": "subHeading",
+                "text": "Include the full request or response JSON in the returned plugin data for debugging"
+              }
+            ],
+            "default": false
+          },
+          "extraBody": {
+            "type": "object",
+            "label": "Extra Body",
+            "description": [
+              {
+                "type": "subHeading",
+                "text": "Reserved for future request shaping"
+              }
+            ]
+          },
+          "blockOnError": {
+            "type": "boolean",
+            "label": "Block On Error",
+            "description": [
+              {
+                "type": "subHeading",
+                "text": "If true, the plugin returns verdict false when the register API call fails"
+              }
+            ],
+            "default": false
+          }
+        },
+        "required": []
+      }
+    }
+  ]
+}

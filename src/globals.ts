@@ -33,6 +33,8 @@ export const RESPONSE_HEADER_KEYS: Record<string, string> = {
   LAST_USED_OPTION_PARAMS: `x-${POWERED_BY}-last-used-option-params`,
   CACHE_STATUS: `x-${POWERED_BY}-cache-status`,
   TRACE_ID: `x-${POWERED_BY}-trace-id`,
+  CW_REQUEST_RETRIEVAL_ID: 'x-cw-request-retrieval-id',
+  CW_RESPONSE_RETRIEVAL_ID: 'x-cw-response-retrieval-id',
 };
 
 export const RETRY_STATUS_CODES = [429, 500, 502, 503, 504];

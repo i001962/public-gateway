@@ -2,6 +2,7 @@
 
 import { getRuntimeKey } from 'hono/adapter';
 import { HEADER_KEYS, POWERED_BY, RESPONSE_HEADER_KEYS } from '../../globals';
+import { HookResult } from '../../middlewares/hooks/types';
 import { responseHandler } from '../responseHandlers';
 import { HooksService } from './hooksService';
 import { RequestContext } from './requestContext';
@@ -101,6 +102,8 @@ export class ResponseService {
     cacheStatus: string | undefined,
     retryAttempt: number
   ) {
+    const cryptowerkHeaders = this.getCryptowerkRetrievalHeaders();
+
     // Append headers directly
     response.headers.append(
       RESPONSE_HEADER_KEYS.LAST_USED_OPTION_INDEX,
@@ -123,6 +126,20 @@ export class ResponseService {
       response.headers.append(HEADER_KEYS.PROVIDER, this.context.provider);
     }
 
+    if (cryptowerkHeaders.requestRetrievalId) {
+      response.headers.append(
+        RESPONSE_HEADER_KEYS.CW_REQUEST_RETRIEVAL_ID,
+        cryptowerkHeaders.requestRetrievalId
+      );
+    }
+
+    if (cryptowerkHeaders.responseRetrievalId) {
+      response.headers.append(
+        RESPONSE_HEADER_KEYS.CW_RESPONSE_RETRIEVAL_ID,
+        cryptowerkHeaders.responseRetrievalId
+      );
+    }
+
     // Remove headers directly
     if (getRuntimeKey() == 'node') {
       response.headers.delete('content-encoding');
@@ -131,5 +148,38 @@ export class ResponseService {
     response.headers.delete('content-length');
 
     return response;
+  }
+
+  private getCryptowerkRetrievalHeaders(): {
+    requestRetrievalId: string | null;
+    responseRetrievalId: string | null;
+  } {
+    const results = this.hooksService.results;
+
+    const findRetrievalId = (hookResults: HookResult[] | undefined) => {
+      if (!hookResults?.length) {
+        return null;
+      }
+
+      for (const hook of hookResults) {
+        for (const check of hook.checks || []) {
+          if (check.id !== 'cryptowerk.register' || !check.verdict) {
+            continue;
+          }
+
+          const retrievalId = check.data?.metadata?.retrievalId;
+          if (typeof retrievalId === 'string' && retrievalId.length > 0) {
+            return retrievalId;
+          }
+        }
+      }
+
+      return null;
+    };
+
+    return {
+      requestRetrievalId: findRetrievalId(results?.beforeRequestHooksResult),
+      responseRetrievalId: findRetrievalId(results?.afterRequestHooksResult),
+    };
   }
 }
