@@ -12,7 +12,10 @@ Use this against a deployed gateway where:
 
 - the gateway has the `cryptowerk` plugin enabled
 - the Worker or server runtime has Cryptowerk credentials configured
+- the deployment has evidence storage configured for the Cryptowerk flow
 - the request includes a Portkey API key if you want the request associated with Portkey logs or configs
+
+For Cloudflare Workers, the built-in evidence storage backend uses KV or R2 bindings. If you deploy this repository on another runtime, you will need to provide a storage backend for the Cryptowerk evidence and callback routes before relying on `/evidence/*` or `/c2pa/*`.
 
 ```bash
 curl -X POST "https://rubeus.i001962.workers.dev/v1/chat/completions" \

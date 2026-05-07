@@ -99,7 +99,7 @@ npx wrangler deploy --env production
 npx wrangler tail --env production
 ```
 
-If you are using the Cryptowerk proof storage flow with KV, make sure your production KV binding is present in `wrangler.toml` under `[[env.production.kv_namespaces]]`.
+If you are using the Cryptowerk proof storage flow, you must provision evidence storage in your own deployment. The current built-in storage backend expects Cloudflare KV or R2 bindings, so on Workers you should make sure your binding is present in `wrangler.toml` under `[[kv_namespaces]]` or `[[env.production.kv_namespaces]]`. If you deploy this repository somewhere other than Cloudflare Workers, you will need to add a compatible storage backend for the Cryptowerk evidence routes.
 
 ### 2. Make your first request
 
@@ -143,7 +143,15 @@ On the Gateway Console (`http://localhost:8787/public/`) you can see all of your
 
 ### Cryptowerk Evidence Checks
 
-If you are using the `cryptowerk.register` plugin and KV proof storage, the gateway stores:
+This repository is intended to be deployable by third parties with their own Cryptowerk account, callback URL, and evidence storage. Nothing in the Cryptowerk flow needs to point at this repository owner's credentials, but the deployer does need to provide:
+
+- their own `CRYPTOWERK_*` credentials
+- their own `CRYPTOWERK_CALLBACK_URL`
+- their own evidence storage binding
+
+The current evidence storage implementation writes to Cloudflare KV first, then Cloudflare R2 if present.
+
+If you are using the `cryptowerk.register` plugin and proof storage, the gateway stores:
 
 - `cryptowerk/beforeRequestHook/<retrievalId>.json`
 - `cryptowerk/afterRequestHook/<retrievalId>.json`
@@ -184,6 +192,7 @@ curl -X POST "https://<your-worker-domain>/v1/cryptowerk/callback" \
 Notes:
 
 - Cloudflare KV is not directly readable over HTTP by itself. The public `curl` examples above work because the Worker exposes GET routes that read from KV and return JSON.
+- The built-in Cryptowerk evidence storage backend is Cloudflare-specific today. For non-Workers deployments, add a storage backend before relying on `/evidence/*`, `/c2pa/*`, or callback persistence.
 - The canonical evidence packet stores only the latest Cryptowerk callback payload in `callback`, not a callback history array.
 
 
